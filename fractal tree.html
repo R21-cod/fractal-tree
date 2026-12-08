@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Fractal Theory</title>
+  <style>
+    :root { color-scheme: dark; --ink:#eae7db; --muted:#868780; --gold:#d5c99c; --border:rgba(232,228,207,.13); }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#000; }
+    body { color:var(--ink); font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; -webkit-font-smoothing:antialiased; user-select:none; }
+    button,input { font:inherit; }
+    button { color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    button:focus-visible,input:focus-visible { outline:2px solid var(--gold); outline-offset:4px; }
+    button:disabled { opacity:.32; cursor:default; }
+    #tree { display:block; width:100%; height:100%; }
+    .top { position:fixed; top:max(28px,env(safe-area-inset-top)); left:36px; right:36px; display:flex; align-items:flex-start; justify-content:space-between; pointer-events:none; }
+    h1 { font-size:16px; font-weight:500; letter-spacing:5px; margin:0 0 7px; }
+    .eyebrow { font-size:9px; letter-spacing:3.5px; color:var(--muted); }
+    .rules { margin-top:12px; font:10.5px/1.75 ui-monospace,Menlo,Consolas,monospace; color:#7d8174; letter-spacing:.3px; }
+    .rules b { color:#b9b48f; font-weight:500; }
+    .top-right { margin-left:auto; display:flex; align-items:center; gap:14px; pointer-events:auto; }
+    .live { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:11px; letter-spacing:1px; }
+    .live i { width:5px; height:5px; border-radius:50%; background:#6e7068; }
+    .live.run i { background:#c4d1a3; box-shadow:0 0 10px #b6ca8588; }
+    .icon-button { display:grid; place-items:center; border:0; background:transparent; width:40px; height:40px; padding:10px; border-radius:50%; color:#aaa99e; transition:background .2s,color .2s; }
+    .icon-button:hover:not(:disabled) { background:#ffffff0c; color:#f0eddc; }
+    .icon-button svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+    .icon-button.txt { width:auto; border-radius:22px; padding:0 14px 0 11px; display:flex; gap:6px; font-size:12px; letter-spacing:1px; }
+    .icon-button.txt svg { width:15px; height:15px; }
+    .bottom { position:fixed; left:0; right:0; bottom:max(26px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:center; gap:16px; pointer-events:none; }
+    .readout { text-align:center; font-variant-numeric:tabular-nums; }
+    .readout-label { margin-bottom:6px; font-size:10px; letter-spacing:3px; color:#73766c; }
+    #value { font-size:24px; font-weight:300; color:#d9d7cb; letter-spacing:1px; }
+    #value sup { font-size:13px; margin-left:2px; }
+    #gen { margin-top:4px; font-size:10px; letter-spacing:2px; color:#5f6358; }
+    .progress { width:180px; height:2px; background:#ffffff12; border-radius:2px; margin:10px auto 0; overflow:hidden; }
+    .progress i { display:block; height:100%; width:0; background:linear-gradient(90deg,#4a5a94,#3e8296,#64b982,#eeec54); }
+    .toolbar { display:flex; align-items:center; gap:3px; padding:7px 9px; border:1px solid var(--border); border-radius:40px; background:rgba(17,18,16,.85); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); pointer-events:auto; box-shadow:0 8px 40px #0008; }
+    .play { display:flex; align-items:center; gap:8px; height:40px; min-width:118px; justify-content:center; padding:0 18px; color:#29291e; background:#d9d3b7; border:0; border-radius:24px; font-size:12.5px; letter-spacing:1px; transition:background .2s; }
+    .play:hover { background:#ece5c9; }
+    .play svg { width:13px; height:13px; fill:currentColor; }
+    .divider { height:19px; width:1px; background:var(--border); margin:0 5px; }
+    .hint { color:#686b61; font-size:10px; letter-spacing:1px; }
+    .hint span { color:#41443b; margin:0 8px; }
+    .settings { position:fixed; width:270px; bottom:190px; left:50%; transform:translateX(-50%); padding:20px 22px; background:rgba(18,20,17,.96); border:1px solid var(--border); border-radius:18px; backdrop-filter:blur(24px); box-shadow:0 20px 60px #0009; }
+    .settings[hidden] { display:none; }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+    .panel-head strong { font-size:12px; font-weight:500; letter-spacing:2px; }
+    .panel-head button { height:26px; width:26px; padding:4px; }
+    .setting label { display:flex; justify-content:space-between; color:#b0b3a7; font-size:11px; margin-top:14px; }
+    .setting output { font-variant-numeric:tabular-nums; color:#e0ddc9; }
+    input[type=range] { display:block; width:100%; height:3px; margin:14px 0 4px; accent-color:#d8d1aa; cursor:pointer; }
+    .lsys { margin-top:16px; padding-top:14px; border-top:1px solid var(--border); font:10px/1.75 ui-monospace,Menlo,Consolas,monospace; color:#8f9383; word-break:break-all; user-select:text; }
+    .lsys b { color:#b9b48f; font-weight:500; }
+    .settings small { display:block; color:#666f5f; line-height:1.8; font-size:10px; margin-top:16px; }
+    .toast { position:fixed; top:110px; left:50%; transform:translate(-50%,-8px); padding:10px 18px; background:#1b1e17ed; border:1px solid var(--border); border-radius:25px; font-size:11px; color:#c5cbb9; pointer-events:none; opacity:0; transition:opacity .2s,transform .2s; white-space:nowrap; }
+    .toast.visible { opacity:1; transform:translate(-50%,0); }
+    .ui { transition:opacity .35s; }
+    body.clean .ui { opacity:0; pointer-events:none; }
+    body.clean .ui * { pointer-events:none !important; }
+    .reveal { position:fixed; right:20px; bottom:20px; width:38px; height:38px; border:1px solid #ffffff19; background:#151811b0; border-radius:50%; display:none; place-items:center; color:#a4ac96; }
+    body.clean .reveal { display:grid; }
+    @media(max-width:640px) {
+      .top { left:20px; right:14px; }
+      h1 { font-size:14px; letter-spacing:4px; }
+      .rules { font-size:9px; }
+      .live { display:none; }
+      .toolbar { padding:6px; gap:1px; }
+      .play { min-width:96px; padding:0 14px; font-size:12px; }
+      .icon-button.txt { padding:0 10px 0 8px; font-size:11px; }
+      .hint { font-size:9px; letter-spacing:.4px; }
+      .settings { bottom:180px; }
+    }
+    @media(prefers-reduced-motion:reduce) { .ui,.toast { transition:none; } }
+  </style>
+</head>
+<body>
+  <canvas id="tree" aria-label="Fractal tree"></canvas>
+
+  <header class="top ui">
+    <div class="top-right">
+      <button class="icon-button" id="hideUI" aria-label="Hide interface"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+    </div>
+  </header>
+
+  <aside class="settings ui" id="settings" hidden>
+    <div class="panel-head"><strong></strong><button class="icon-button" id="closeSettings" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    <div class="setting"><label for="speed" style="justify-content:flex-end"><output id="speedValue">1.0×</output></label><input id="speed" type="range" min="0.3" max="3" step="0.1" value="1"></div>
+  </aside>
+
+  <div class="bottom ui">
+    <div class="readout">
+      <div class="readout-label" id="label">GROWTH</div>
+      <div id="value">0%</div>
+
+      <div class="progress"><i id="bar"></i></div>
+    </div>
+    <nav class="toolbar" aria-label="Controls">
+      <button class="play" id="play" aria-label="Start"><svg id="playIcon" viewBox="0 0 16 16"><path d="m5 2 9 6-9 6z"/></svg><span id="playText">Start</span></button>
+      <div class="divider"></div>
+      <button class="icon-button txt" id="end" aria-label="End"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none"/></svg>End</button>
+      <button class="icon-button txt" id="reset" aria-label="Reset"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 .9 6M3 4v6h6"/></svg>Reset</button>
+      <div class="divider"></div>
+      <button class="icon-button" id="settingsButton" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h7m4 0h5M4 12h2m4 0h10M4 18h10m4 0h2"/><circle cx="13" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg></button>
+      <button class="icon-button" id="save" aria-label="Save image"><svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg></button>
+    </nav>
+  </div>
+  <button class="reveal" id="showUI" aria-label="Show interface">☰</button>
+
+  <script>
+  (() => {
+    'use strict';
+    const canvas = document.getElementById('tree');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const $ = id => document.getElementById(id);
+
+    /* =====================================================================
+       ① L-system 定义 —— 整个页面的"基因"，下面所有几何都由它推导
+          axiom = X
+          X → F[+X]F[-X]+X
+          F → FF
+          δ = 25.7°
+       符号：F 前进一步并画线；+ / − 左转 / 右转 δ；[ ] 入栈 / 出栈（长出分枝）；
+             X 只是用来继续展开的占位符，本身不画线。
+       ===================================================================== */
+    const LSYSTEM = { axiom: 'X', rules: { X: 'F[+X]F[-X]+X', F: 'FF' }, angle: 25.7 };
+
+    // ② 字符串重写：标准 L-system，逐代把每个符号替换成它的规则
+    function expand(axiom, rules, n) {
+      let str = axiom;
+      for (let i = 0; i < n; i++) str = Array.from(str, c => rules[c] ?? c).join('');
+      return str;
+    }
+
+    // ③ 海龟解释：把字符串当作"绘图指令"读出线段（用于校验，见 verify）
+    function interpret(str, delta) {
+      const segs = [], stack = [];
+      let x = 0, y = 0, a = 0;                       // a = 朝向，0 为正上方，+ 向左转
+      for (const c of str) {
+        if (c === 'F') { const nx = x - Math.sin(a), ny = y - Math.cos(a); segs.push([x, y, nx, ny]); x = nx; y = ny; }
+        else if (c === '+') a += delta;
+        else if (c === '-') a -= delta;
+        else if (c === '[') stack.push([x, y, a]);
+        else if (c === ']') [x, y, a] = stack.pop();
+      }
+      return segs;
+    }
+
+    // ④ 把规则"编译"成连续尺度下的自相似递归（这样才能无限放大）
+    //    读一遍 X 的右侧：数出主干有几段 F、每个 X 出现在第几段末端、相对朝向转了几个 δ；
+    //    再由 F → FF（每代长度翻倍）得出：下一代 X 的一段 F 恰是上一代的 1/2。
+    function compile(L) {
+      if (!/^F+$/.test(L.rules.F)) throw new Error('F 的规则必须形如 F → FF…');
+      let pos = 0, rot = 0;
+      const stack = [], kids = [];
+      for (const c of L.rules.X) {
+        if (c === 'F') pos++;
+        else if (c === '+') rot++;
+        else if (c === '-') rot--;
+        else if (c === '[') stack.push([pos, rot]);
+        else if (c === ']') [pos, rot] = stack.pop();
+        else if (c === 'X') kids.push([pos, rot]);     // [位于第几段末端, 转角(以 δ 为单位)]
+      }
+      return { segs: pos, kids, scale: 1 / L.rules.F.length };
+    }
+
+    const DELTA = LSYSTEM.angle * Math.PI / 180;
+    const { segs: SEGS, kids: KIDS, scale: SC } = compile(LSYSTEM);   // 本例：2 段主干、3 个子节点、缩放 1/2
+    const BETA = KIDS[KIDS.length - 1][1] * DELTA;                    // 最后一个 X 即"延续主干"的子节点
+    const MAX_GEN = 9;                       // 完整形态 = 展开 9 代（深度 0..8）
+    const DETAIL = Math.pow(1 / SC, MAX_GEN - 1);   // 最细枝条 = 主干一段 / 2^(n-1)
+    const T0 = 1.8;                          // 主干一段 F 的生长时长（秒）
+    const P = 0.55;                          // 越细的枝生长越快
+    const HOLD = 0.9;                        // 长成后停顿，再开始放大
+    const LN_DETAIL = Math.log(DETAIL);
+
+    // 放大不动点：不断取"延续主干"的子节点所趋近的点（局部坐标，右/上为正，单位 = L）
+    const cb_ = Math.cos(BETA), sb_ = Math.sin(BETA);
+    const den = (1 - SC * cb_) * (1 - SC * cb_) + SC * SC * sb_ * sb_;
+    const FP = { a: (-SC * sb_ * SEGS) / den, b: ((1 - SC * cb_) * SEGS) / den };
+
+    // 生长时间表
+    const dur = d => T0 * Math.pow(2, -P * d);
+    const genStart = [];
+    let Tg = 0;
+    for (let d = 0; d < MAX_GEN; d++) { genStart.push(Tg); Tg += SEGS * dur(d); }
+
+    // 状态
+    let w = 1, h = 1, dpr = 1, baseL = 100, u = 1, sigma = 100;
+    let mode = 'idle';               // idle | playing | paused | ended
+    let qual = 1, avgDt = 1 / 60, lastUI = 0, clock = 0, logZoom = 0, speed = 1, dirty = true, lastTime = 0, toastTimer;
+    const cam = { x: 0, y: 0, L: 100, turn: 0 };
+    let bbox = null;
+
+    const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+    const ease = f => f * (2 - f);
+
+    function walk(maxDepth, onPoint, L0 = 1) {
+      (function rec(x, y, L, phi, d) {
+        if (d >= maxDepth) return;
+        const dx = -Math.sin(phi), dy = -Math.cos(phi);
+        for (let j = 1; j <= SEGS; j++) onPoint(x + dx * L * j, y + dy * L * j, L);
+        for (const [at, rot] of KIDS) rec(x + dx * L * at, y + dy * L * at, L * SC, phi + rot * DELTA, d + 1);
+      })(0, 0, L0, 0, 0);
+    }
+    function computeBBox() {
+      let minX = 0, maxX = 0, minY = 0, maxY = 0;
+      walk(MAX_GEN, (px, py) => {
+        minX = Math.min(minX, px); maxX = Math.max(maxX, px);
+        minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+      });
+      bbox = { minX, maxX, minY, maxY };
+    }
+
+    // 子树（无限细分极限）的外接圆，局部坐标，用于裁剪
+    let BCX = 0, BCY = -1.8, BR = 3.9;
+    function computeBound() {
+      const pts = [[0, 0]];
+      walk(10, (px, py) => pts.push([px, py]));
+      let cx = 0, cy = -1.8;
+      for (let it = 0; it < 60; it++) {
+        let fx = 0, fy = 0, fd = -1;
+        for (const [px, py] of pts) { const dd = Math.hypot(px - cx, py - cy); if (dd > fd) { fd = dd; fx = px; fy = py; } }
+        const k = 0.06 * (1 - it / 60); cx += (fx - cx) * k; cy += (fy - cy) * k;
+      }
+      let m = 0; for (const [px, py] of pts) m = Math.max(m, Math.hypot(px - cx, py - cy));
+      BCX = cx; BCY = cy; BR = m + 0.03;        // 余量覆盖第 10 层之后所有更细的枝
+    }
+
+    // ⑤ 校验：字符串展开 + 海龟解释 得到的图形，必须与上面的递归几何完全一致
+    function verify(n) {
+      const str = expand(LSYSTEM.axiom, LSYSTEM.rules, n);
+      const segs = interpret(str, DELTA);
+      const L0 = Math.pow(1 / SC, n - 1);               // 第 1 代主干每段 F 的步数
+      let tMinX = 0, tMaxX = 0, tMinY = 0, tMaxY = 0;
+      for (const [, , x, y] of segs) { tMinX = Math.min(tMinX, x); tMaxX = Math.max(tMaxX, x); tMinY = Math.min(tMinY, y); tMaxY = Math.max(tMaxY, y); }
+      let rMinX = 0, rMaxX = 0, rMinY = 0, rMaxY = 0, steps = 0;
+      walk(n, (x, y, L) => {
+        rMinX = Math.min(rMinX, x); rMaxX = Math.max(rMaxX, x); rMinY = Math.min(rMinY, y); rMaxY = Math.max(rMaxY, y);
+        steps += L;                                    // 每个端点对应一段 F，共 L 步
+      }, L0);
+      const ok = segs.length === Math.round(steps) &&
+        [tMinX - rMinX, tMaxX - rMaxX, tMinY - rMinY, tMaxY - rMaxY].every(v => Math.abs(v) < 1e-6 * L0);
+      return { n, symbols: str.length, lines: segs.length, ok };
+    }
+
+    const stats = { seg: 0, visit: 0, ms: 0 };
+    function layout() {
+      const m = w <= 640;
+      const top = h < 560 ? 70 : (m ? 118 : 132), bottom = h - (m ? 200 : 205);
+      const stageH = Math.max(80, bottom - top);
+      const bw = bbox.maxX - bbox.minX, bh = bbox.maxY - bbox.minY;
+      return {
+        L: Math.max(20, Math.min((w - (m ? 30 : 140)) / bw, stageH / bh)),
+        cx: (bbox.minX + bbox.maxX) / 2, cy: (bbox.minY + bbox.maxY) / 2,
+        mid: top + stageH / 2
+      };
+    }
+
+    function goHome() {
+      const l = layout();
+      baseL = l.L; u = Math.max(baseL / DETAIL, 0.9); sigma = 1.6 * baseL;
+      cam.L = baseL; cam.turn = 0; logZoom = 0;
+      cam.x = w / 2 - l.cx * baseL;
+      cam.y = l.mid - l.cy * baseL;
+      dirty = true;
+    }
+
+    function resize() {
+      const ow = w, oh = h, ob = baseL;
+      w = innerWidth; h = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      if (logZoom === 0 && cam.turn === 0) goHome();
+      else {
+        const l = layout(), k = l.L / ob;
+        baseL = l.L; u = Math.max(baseL / DETAIL, 0.9); sigma = 1.6 * baseL;
+        cam.x = w / 2 + (cam.x - ow / 2) * k; cam.y = h / 2 + (cam.y - oh / 2) * k; cam.L *= k;
+      }
+      dirty = true;
+    }
+
+    /* ------------------------------ 渲染 ------------------------------ */
+    const stops = [[72, 86, 150], [62, 130, 150], [100, 185, 130], [238, 236, 84]];
+    function col(t) {
+      t = clamp01(t) * 3; const i = Math.min(2, t | 0), f = t - i, a = stops[i], b = stops[i + 1];
+      return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)},${Math.round(a[1] + (b[1] - a[1]) * f)},${Math.round(a[2] + (b[2] - a[2]) * f)})`;
+    }
+    const NC = 16, NW = 8;
+    // 线宽 ∝ 枝长（自相似）：主干一段 ≈ 1.7px，越细的枝越接近发丝；上下限只为屏幕可读
+    const W_TRUNK = 1.7, W_MIN = 0.42, W_MAX = 7, LN_WR = Math.log(W_MAX / W_MIN);
+    function anchorOnScreen() {
+      const phi = cam.turn * BETA, s = Math.sin(phi), c = Math.cos(phi);
+      return [cam.x + cam.L * (FP.a * c - FP.b * s), cam.y + cam.L * (-FP.a * s - FP.b * c)];
+    }
+
+    function render() {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+
+      const T = clock < Tg ? clock : Infinity;
+      const hu = u * qual * 0.5, uq = u * qual;
+      const [ax, ay] = anchorOnScreen();
+      const paths = new Array(NC * NW);
+      let nSeg = 0, nVisit = 0;
+
+      // 颜色只由"整个节点长满时"的位置与枝长决定（与当前生长进度无关），
+      // 所以枝条从长出的那一刻起颜色就是最终颜色，不会边长边变色
+      const LNU = Math.log(u * qual);
+      function keyOf(cx, cy, L) {
+        const dx = cx - ax, dy = cy - ay;
+        const prox = Math.exp(-Math.sqrt(dx * dx + dy * dy) / sigma);
+        const lf = clamp01((Math.log(L) - LNU) / LN_DETAIL);
+        const t = 0.62 * prox + 0.38 * (1 - lf);
+        const wpx = Math.min(W_MAX, Math.max(W_MIN, W_TRUNK * L / baseL));
+        const wb = Math.round(Math.log(wpx / W_MIN) / LN_WR * (NW - 1));
+        return wb * NC + Math.min(NC - 1, Math.floor(clamp01(t) * NC));
+      }
+      function seg(x0, y0, x1, y1, key) {
+        if (Math.max(x0, x1) < -4 || Math.min(x0, x1) > w + 4 || Math.max(y0, y1) < -4 || Math.min(y0, y1) > h + 4) return;
+        nSeg++;
+        const p = paths[key] || (paths[key] = new Path2D());
+        p.moveTo(x0, y0); p.lineTo(x1, y1);
+      }
+
+      function visit(x, y, L, phi, depth, ts) {
+        if (L <= hu) return;
+        const sn = Math.sin(phi), cs = Math.cos(phi);
+        const R = BR * L, bx = x + L * (BCX * cs + BCY * sn), by = y + L * (-BCX * sn + BCY * cs);
+        if (bx + R < -2 || bx - R > w + 2 || by + R < -2 || by - R > h + 2) return;
+        nVisit++;
+        let a = (L - hu) / hu; if (a > 1) a = 1; a = a * a * (3 - 2 * a);   // 随屏幕尺寸逐渐长出新枝
+        const dd = T !== Infinity ? dur(depth) : 0;
+        const dx = -sn, dy = -cs;
+        const key = keyOf(x + dx * L * SEGS / 2, y + dy * L * SEGS / 2, L);
+        let xs = x, ys = y;
+        for (let j = 0; j < SEGS; j++) {                                     // 规则里的 F 依次长出
+          let f = clamp01(SEGS * a - j);
+          if (T !== Infinity) f = Math.min(f, ease(clamp01((T - ts) / dd - j)));
+          if (f <= 0) return;
+          seg(xs, ys, xs + dx * L * f, ys + dy * L * f, key);
+          if (f < 1) return;
+          xs += dx * L; ys += dy * L;
+          for (const [at, rot] of KIDS)                                      // 规则里的 [..X]：该段末端长出分枝
+            if (at === j + 1) visit(xs, ys, L * SC, phi + rot * DELTA, depth + 1, ts + (j + 1) * dd);
+        }
+      }
+
+      if (mode !== 'idle' || clock > 0) {
+        visit(cam.x, cam.y, cam.L, cam.turn * BETA, 0, 0);
+        // 放大时，保留当前枝条之前的"祖先"枝条及其侧枝
+        let x = cam.x, y = cam.y, L = cam.L;
+        const lim = Math.max(w, h) * 1e5;
+        for (let i = 0, turn = cam.turn; i < cam.turn && L < lim; i++, turn--) {
+          const Lp = L / SC, php = (turn - 1) * BETA, dx = -Math.sin(php), dy = -Math.cos(php);
+          const px = x - SEGS * Lp * dx, py = y - SEGS * Lp * dy;
+          seg(px, py, x, y, keyOf((px + x) / 2, (py + y) / 2, Lp));
+          for (let k = 0; k < KIDS.length - 1; k++)
+            visit(px + dx * Lp * KIDS[k][0], py + dy * Lp * KIDS[k][0], Lp * SC, php + KIDS[k][1] * DELTA, 0, 0);
+          x = px; y = py; L = Lp;
+        }
+      }
+
+      ctx.lineJoin = 'round'; ctx.globalAlpha = 0.92;
+      for (let wb = 0; wb < NW; wb++) {
+        const lw = W_MIN * Math.exp(LN_WR * wb / (NW - 1));
+        ctx.lineCap = lw >= 1.1 ? 'round' : 'butt';
+        ctx.lineWidth = lw;
+        for (let cb = 0; cb < NC; cb++) {
+          const p = paths[wb * NC + cb]; if (!p) continue;
+          ctx.strokeStyle = col((cb + 0.5) / NC); ctx.stroke(p);
+        }
+      }
+      ctx.globalAlpha = 1;
+      stats.seg = nSeg; stats.visit = nVisit;
+
+      if (mode === 'idle') {           // 种子
+        const g = ctx.createRadialGradient(cam.x, cam.y, 0, cam.x, cam.y, 18);
+        g.addColorStop(0, 'rgba(220,214,170,.9)'); g.addColorStop(1, 'rgba(220,214,170,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cam.x, cam.y, 18, 0, 7); ctx.fill();
+        ctx.fillStyle = '#e8e0b4'; ctx.beginPath(); ctx.arc(cam.x, cam.y, 2.6, 0, 7); ctx.fill();
+      }
+      dirty = false;
+    }
+
+    /* ------------------------------ 放大 ------------------------------ */
+    function zoomAnchored(dz) {
+      const [ax, ay] = anchorOnScreen(), f = Math.exp(dz);
+      cam.x = ax + (cam.x - ax) * f; cam.y = ay + (cam.y - ay) * f; cam.L *= f; logZoom += dz;
+      while (cam.L > baseL / SC) {        // 重定基：进入"延续主干"（最后一个 X）的子树，数值永不溢出
+        const phi = cam.turn * BETA;
+        cam.x += -Math.sin(phi) * SEGS * cam.L; cam.y += -Math.cos(phi) * SEGS * cam.L;
+        cam.L *= SC; cam.turn += 1;
+      }
+    }
+
+    /* ------------------------------ 界面 ------------------------------ */
+    function genNow() { let g = 0; for (let d = 0; d < MAX_GEN; d++) if (clock >= genStart[d]) g = d + 1; return g; }
+    function updateUI() {
+      const growing = clock < Tg;
+      if (growing) {
+        const pct = Math.round(clamp01(clock / Tg) * 100);
+        $('label').textContent = 'GROWTH'; $('value').textContent = pct + '%';
+        $('bar').style.width = pct + '%';
+      } else {
+        $('label').textContent = '\u00a0';
+        const e = logZoom / Math.LN10;
+        if (e < 6) { const n = Math.exp(logZoom); $('value').textContent = '× ' + (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.round(n).toLocaleString('en-US')); }
+        else { const p = Math.floor(e); $('value').innerHTML = '× ' + Math.pow(10, e - p).toFixed(2) + ' <span style="color:#797d6d">·</span> 10<sup>' + p.toLocaleString('en-US') + '</sup>'; }
+        $('bar').style.width = '100%';
+      }
+      const icon = $('playIcon'), txt = $('playText');
+      if (mode === 'playing') { txt.textContent = 'Pause'; icon.innerHTML = '<path d="M4 3h3v10H4zm5 0h3v10H9z"/>'; }
+      else {
+        txt.textContent = mode === 'idle' ? 'Start' : mode === 'paused' ? 'Resume' : 'Restart';
+        icon.innerHTML = mode === 'ended' ? '<path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' : '<path d="m5 2 9 6-9 6z"/>';
+      }
+      $('end').disabled = mode === 'idle' || mode === 'ended';
+      $('reset').disabled = mode === 'idle';
+    }
+
+    /* ------------------------------ 控制 ------------------------------ */
+    function start() {
+      if (mode === 'ended') doReset();
+      mode = 'playing'; dirty = true; updateUI();
+    }
+    function pause() { if (mode === 'playing') { mode = 'paused'; updateUI(); } }
+    function togglePlay() { mode === 'playing' ? pause() : start(); }
+    function doEnd() {
+      if (mode === 'idle' || mode === 'ended') return;
+      if (clock < Tg) { clock = Tg; toast(); }
+      else toast();
+      mode = 'ended'; dirty = true; updateUI();
+    }
+    function doReset() {
+      mode = 'idle'; clock = 0; qual = 1; avgDt = 1 / 60; goHome(); dirty = true; updateUI(); toast();
+    }
+    function toast() {}   // 提示文字已移除
+    function setSettings(open) { $('settings').hidden = !open; $('settingsButton').setAttribute('aria-expanded', String(open)); }
+    function toggleClean() { document.body.classList.toggle('clean'); setSettings(false); }
+    function saveImage() {
+      render();
+      canvas.toBlob(b => {
+        if (!b) return;
+        const a = document.createElement('a'), url = URL.createObjectURL(b);
+        a.href = url; a.download = 'fractal-tree-' + Date.now() + '.png'; document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 8000); toast();
+      }, 'image/png');
+    }
+
+    $('play').onclick = togglePlay; $('end').onclick = doEnd; $('reset').onclick = doReset;
+    $('settingsButton').onclick = () => setSettings($('settings').hidden); $('closeSettings').onclick = () => setSettings(false);
+    $('hideUI').onclick = toggleClean; $('showUI').onclick = toggleClean; $('save').onclick = saveImage;
+    $('speed').oninput = e => { speed = +e.target.value; $('speedValue').textContent = speed.toFixed(1) + '×'; };
+    document.addEventListener('pointerdown', e => { if (!$('settings').hidden && !$('settings').contains(e.target) && !$('settingsButton').contains(e.target)) setSettings(false); });
+    document.addEventListener('keydown', e => {
+      if (e.target.matches('input') || e.ctrlKey || e.altKey || e.metaKey) return;
+      const k = e.key.toLowerCase();
+      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      else if (k === 'e') doEnd(); else if (k === 'r') doReset(); else if (k === 'h') toggleClean(); else if (k === 's') saveImage();
+      else if (e.key === 'Escape') { document.body.classList.remove('clean'); setSettings(false); }
+    });
+    addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', () => { lastTime = 0; });
+
+    // 供自动化测试使用的只读钩子
+    window.__fractal = { get state() { return { mode, clock, Tg, logZoom, turn: cam.turn, qual, BR, BCX, BCY, ...stats }; } };
+
+    function frame(time) {
+      const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.05) : 0; lastTime = time;
+      if (!document.hidden) {
+        if (dpr !== Math.min(devicePixelRatio || 1, 2)) resize();
+        if (mode === 'playing') {
+          clock += dt * speed;
+          const k = (clock - Tg - HOLD) / 2.5;
+          if (k > 0) {
+            // 用平滑后的帧间隔推进缩放，避免帧时间抖动造成"一顿一顿"
+            avgDt += (dt - avgDt) * 0.08;
+            const r = clamp01(k);
+            zoomAnchored(avgDt * speed * 0.43 * r * r * (3 - 2 * r));
+            // 帧率不足时，缓慢放宽最细枝条的尺度；富余时慢慢恢复
+            if (dt > 0.021 && qual < 3) qual *= 1.012; else if (dt < 0.0185 && qual > 1) qual = Math.max(1, qual * 0.997);
+          }
+          dirty = true;
+        }
+        if (dirty) { const t0 = performance.now(); render(); stats.ms = performance.now() - t0; if (time - lastUI > 90 || mode !== 'playing') { updateUI(); lastUI = time; } }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    window.__lsystemCheck = verify(7);   // 启动时校验：字符串展开 + 海龟解释 与递归几何一致
+    computeBBox(); computeBound(); resize(); updateUI(); requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>
